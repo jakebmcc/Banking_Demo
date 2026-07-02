@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wayflyer Banking — Direct Spend with Attribution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --black:#000000;
+    --ink:#0A0A0A;          /* near-black surfaces */
+    --text:#0A0A0A;
+    --muted:#6B7280;        /* secondary text */
+    --muted-2:#9CA3AF;
+    --paper:#FFFFFF;
+    --tint:#F7F8FE;         /* light section tint (from wayflyer.com) */
+    --tint-2:#FAF9F8;
+    --card:#FFFFFF;
+    --line:#E5E7EB;
+    --line-2:#EFF0F3;
+    /* monochrome data ramp */
+    --z1:#0A0A0A; --z2:#3F3F46; --z3:#71717A; --z4:#A1A1AA; --z5:#D4D4D8;
+    /* Wayflyer electric blue (wayflyer.com/gb) */
+    --blue:#001EFF; --blue-hover:#001EC4;
+    --b1:#001EFF; --b2:#4A5BFF; --b3:#8E98FF; --b4:#C6CAFF;
+    --shadow:0 1px 2px rgba(10,10,10,.04),0 10px 30px rgba(10,10,10,.06);
+    --radius:16px; --radius-sm:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45;
+  }
+  em{font-style:italic}
+
+  /* logo */
+  .wf-logo{display:block;height:24px;width:auto}
+  .wf-logo path{fill:#000}
+  .wf-logo--light path{fill:#fff}
+
+  /* ---------- App shell ---------- */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:240px;flex:0 0 240px;background:var(--ink);color:#fff;
+    display:flex;flex-direction:column;padding:26px 16px;position:sticky;top:0;height:100vh}
+  .sidebar .logo-slot{padding:4px 10px 30px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav a{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:10px;
+    color:#A1A1AA;text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;transition:.15s}
+  .nav a svg{width:18px;height:18px}
+  .nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+  .nav a.active{background:#fff;color:var(--ink);font-weight:600}
+  .sidebar-foot{margin-top:auto;padding:16px 10px 4px;border-top:1px solid rgba(255,255,255,.1)}
+  .acct{display:flex;align-items:center;gap:11px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);
+    font-weight:700;display:grid;place-items:center;font-size:13px}
+  .acct .who{font-size:13px;font-weight:600;color:#fff;line-height:1.2}
+  .acct .co{font-size:11.5px;color:#9CA3AF}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{height:64px;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 32px;gap:16px;
+    position:sticky;top:0;z-index:5}
+  .crumb{font-size:13px;color:var(--muted);font-weight:500}
+  .crumb b{color:var(--text)}
+  .pill{margin-left:auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    color:var(--text);padding:6px 13px;border-radius:999px;font-size:12px;font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--black)}
+  .content{padding:32px;max-width:1180px;width:100%;margin:0 auto;flex:1}
+
+  /* ---------- Screens ---------- */
+  .screen{display:none;animation:fade .3s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h1.page{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+  .page-sub{color:var(--muted);font-size:14px;margin-bottom:24px;max-width:660px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px}
+  .grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}
+  .label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .stat{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+  .stat.sm{font-size:22px}
+  .delta{font-size:12.5px;font-weight:600;margin-top:6px;display:inline-flex;align-items:center;gap:5px}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* buttons — Wayflyer black pills */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;
+    font-size:14px;font-weight:600;border:none;cursor:pointer;padding:13px 22px;border-radius:999px;
+    transition:transform .08s,background .15s,filter .15s;text-decoration:none}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-hover)}
+  .btn-ghost{background:#fff;color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--tint)}
+
+  .tag{display:inline-flex;align-items:center;gap:6px;background:var(--black);color:#fff;
+    padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600}
+  .tag.neutral{background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+
+  /* clickable-prototype hotspot affordance */
+  @keyframes pulsering{0%{box-shadow:0 0 0 0 rgba(0,30,255,.38)}70%{box-shadow:0 0 0 14px rgba(0,30,255,0)}100%{box-shadow:0 0 0 0 rgba(0,30,255,0)}}
+  .hotspot{position:relative;animation:pulsering 2s infinite}
+  .clickable{cursor:pointer}
+
+  /* ---------- Screen 1 : intro / the choice ---------- */
+  .intro{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);padding:56px 24px}
+  .intro-inner{max-width:920px;width:100%;color:#fff;text-align:center}
+  .intro .logo-slot{display:flex;justify-content:center;margin-bottom:36px}
+  .intro .wf-logo{height:30px}
+  .approved{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.18);color:#fff;padding:7px 15px;border-radius:999px;
+    font-size:13px;font-weight:600;margin-bottom:22px}
+  .approved .dot{background:#fff}
+  .intro h1{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.06;margin-bottom:14px}
+  .intro .lede{font-size:17px;color:#A1A1AA;max-width:560px;margin:0 auto 40px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:left;max-width:760px;margin:0 auto}
+  .choice{background:#fff;border-radius:var(--radius);padding:26px;border:2px solid transparent;position:relative;color:var(--text)}
+  .choice.dim{background:#141414;border:1px solid rgba(255,255,255,.1);color:#fff}
+  .choice.pick{border-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.12)}
+  .choice .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;margin-bottom:16px}
+  .choice .ic.neg{background:#1F1F1F;color:#9CA3AF}
+  .choice .ic.pos{background:#000;color:#fff}
+  .choice h3{font-size:17px;font-weight:700;margin-bottom:7px}
+  .choice p{font-size:13.5px;color:var(--muted);margin-bottom:18px;min-height:62px}
+  .choice.dim p{color:#9CA3AF}
+  .choice .badge{position:absolute;top:18px;right:18px;font-size:11px;font-weight:700;
+    background:#000;color:#fff;padding:3px 9px;border-radius:7px}
+  .choice .badge.warn{background:rgba(255,255,255,.1);color:#9CA3AF}
+  .choice .disabled-cta{display:block;text-align:center;background:transparent;color:#6B7280;
+    border:1px solid rgba(255,255,255,.16);width:100%;padding:13px;border-radius:999px;font-size:14px;font-weight:600}
+  .intro-foot{margin-top:26px;font-size:12.5px;color:#71717A}
+
+  /* ---------- forms ---------- */
+  .field{margin-bottom:18px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+  .field .hint{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+  .control{width:100%;font-family:inherit;font-size:14px;padding:12px 13px;border:1px solid var(--line);
+    border-radius:11px;background:#fff;color:var(--text)}
+  .control:focus{outline:none;border-color:var(--black);box-shadow:0 0 0 3px rgba(0,0,0,.06)}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg .opt{flex:1;min-width:120px;border:1px solid var(--line);border-radius:11px;padding:12px;
+    cursor:pointer;background:#fff;transition:.15s;display:flex;gap:10px;align-items:center}
+  .seg .opt:hover{border-color:#c7c9cf}
+  .seg .opt.sel{border-color:var(--black);box-shadow:0 0 0 1.5px var(--black) inset}
+  .seg .opt .oic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:0 0 30px;
+    font-size:13px;font-weight:800;color:#fff}
+  .seg .opt > span:not(.oic){display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+  .seg .opt .ot{display:block;font-size:13px;font-weight:600;line-height:1.2}
+  .seg .opt .os{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+
+  .highlight-field{background:var(--tint);border:1px dashed #C7CBDD;border-radius:var(--radius-sm);padding:16px;margin-top:6px}
+  .highlight-field .htitle{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:4px}
+  .highlight-field .hsub{font-size:12px;color:var(--muted);margin-bottom:12px}
+
+  /* ---------- tables ---------- */
+  table.attr{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.attr th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:0 14px 12px}
+  table.attr th.num,table.attr td.num{text-align:right}
+  table.attr td{padding:14px;border-top:1px solid var(--line);vertical-align:middle}
+  table.attr tr.clickable:hover td{background:var(--tint)}
+  table.attr tr.row-hot td:first-child{box-shadow:inset 3px 0 0 var(--black)}
+  .src{display:flex;align-items:center;gap:10px}
+  .src .si{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;flex:0 0 30px}
+  .src .sname{font-weight:600;line-height:1.15}
+  .src .scampaign{font-size:11.5px;color:var(--muted)}
+  .roas{font-weight:800}
+
+  /* bars */
+  .barrow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .barrow .bl{width:140px;font-size:13px;font-weight:600;flex:0 0 140px}
+  .bartrack{flex:1;height:26px;background:var(--line-2);border-radius:7px;overflow:hidden}
+  .barfill{height:100%;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;padding-right:9px;color:#fff;font-size:12px;font-weight:700}
+  .barval{width:54px;text-align:right;font-size:13px;font-weight:700;flex:0 0 54px}
+
+  /* native activity list */
+  .act-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line-2)}
+  .act-row:first-child{border-top:none;padding-top:0}
+  .act-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;flex:0 0 30px}
+  .act-name{font-size:13px;font-weight:600;line-height:1.2}
+  .act-meta{font-size:11.5px;color:var(--muted)}
+  .act-amt{margin-left:auto;font-size:13px;font-weight:700}
+
+  .callout{display:flex;gap:14px;align-items:flex-start;background:var(--ink);color:#fff;border-radius:var(--radius);padding:20px 22px}
+  .callout .ci{width:38px;height:38px;border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center;flex:0 0 38px}
+  .callout h4{font-size:15px;font-weight:700;margin-bottom:3px}
+  .callout p{font-size:13px;color:#A1A1AA}
+  .callout p b{color:#fff}
+
+  /* drilldown flow */
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+  .flow .node{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px;text-align:center}
+  .flow .node .nl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .flow .node .nv{font-size:24px;font-weight:800;margin-top:6px}
+  .flow .node.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .flow .node.dark .nl{color:#9CA3AF}
+  .flow .arrow{display:grid;place-items:center;width:46px;color:#C7CBD3;font-size:22px;flex:0 0 46px}
+
+  /* offer */
+  .offer{background:var(--ink);color:#fff;border-radius:var(--radius);padding:36px;
+    display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+  .offer h2{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:12px}
+  .offer h2 .amt{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+  .offer p{color:#A1A1AA;font-size:14.5px;margin-bottom:22px}
+  .offer .terms{display:flex;gap:24px;margin-bottom:26px}
+  .offer .terms .t .tl{font-size:11px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.04em}
+  .offer .terms .t .tv{font-size:20px;font-weight:800;margin-top:3px}
+  .offer .tag{background:rgba(255,255,255,.1);color:#fff}
+  .proof{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:24px}
+  .proof .pt{font-size:12px;color:#9CA3AF;text-transform:uppercase;letter-spacing:.04em;margin-bottom:14px}
+  .proof .pr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}
+  .proof .pr:last-child{border-bottom:none}
+  .proof .pr b{color:#fff;font-weight:800}
+
+  /* receipts */
+  .receipt{border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+  .receipt .rline{display:flex;justify-content:space-between;padding:14px 18px;font-size:14px;border-bottom:1px solid var(--line)}
+  .receipt .rline:last-child{border-bottom:none}
+  .receipt .rline .rk{color:var(--muted)}
+  .receipt .rline .rv{font-weight:600}
+  .receipt .rhead{background:var(--ink);color:#fff;padding:18px;display:flex;align-items:center;gap:12px}
+  .receipt .rhead .rok{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center}
+
+  /* restart affordance */
+  .restart{position:fixed;right:22px;bottom:20px;z-index:40;background:#fff;border:1px solid var(--line);
+    color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 15px;border-radius:999px;
+    box-shadow:var(--shadow);cursor:pointer;display:flex;align-items:center;gap:7px}
+  .restart:hover{color:var(--text)}
+
+  .two-col{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:18px}
+  .row-between{display:flex;justify-content:space-between;align-items:center}
+  .mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+  @media (max-width:980px){.g3,.two-col,.offer,.choices{grid-template-columns:1fr}.sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<!-- ============ SCREEN 1 : INTRO / THE CHOICE ============ -->
+<section class="screen active" data-screen="1">
+  <div class="intro">
+    <div class="intro-inner">
+      <div class="logo-slot"><span data-logo="light"></span></div>
+      <div class="approved"><span class="dot"></span> Facility approved · funds ready to release</div>
+      <h1>Your $150,000 advance is ready.<br/>Where should it land?</h1>
+      <p class="lede">You fought to get this capital. The question most founders never get asked: do you want to <em>see</em> it work — or watch it disappear?</p>
+
+      <div class="choices">
+        <div class="choice dim">
+          <span class="badge warn">The old way</span>
+          <div class="ic neg">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 7h18M3 12h18M3 17h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Send to my main bank</h3>
+          <p>The $150k lands in your Chase account and blends into the rest of your cash. No tagging, no attribution — within a week you can't tell growth capital from float.</p>
+          <span class="disabled-cta">Sweep to Chase ••4021</span>
+        </div>
+
+        <div class="choice pick">
+          <span class="badge">Recommended</span>
+          <div class="ic pos">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 17l5-6 4 4 6-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h4v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Activate Wayflyer Banking</h3>
+          <p>Hold your advance as deployable fuel. Spend straight to suppliers and ad platforms, tag every dollar as it goes out, and see exactly which spend drove which return.</p>
+          <button class="btn btn-primary hotspot" style="width:100%" onclick="go(2)">See &amp; steer every dollar →</button>
+        </div>
+      </div>
+      <p class="intro-foot">No change to your primary bank or payment processing. This sits on top of the capital you already have.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP SHELL (screens 2–7) ============ -->
+<div class="app" id="appShell" style="display:none">
+  <aside class="sidebar">
+    <div class="logo-slot"><span data-logo="light"></span></div>
+    <nav class="nav" id="sideNav">
+      <a data-target="2"><svg viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7M6 10v9h12v-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Home</a>
+      <a data-target="3"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Direct Spend</a>
+      <a data-target="5"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V9M12 19V5M19 19v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Attribution</a>
+      <a data-target="7"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 8l7-5 7 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Facility</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="acct"><div class="avatar">AR</div>
+        <div><div class="who">Alex Rivera</div><div class="co">Lumen Goods</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb" id="crumb"><b>Home</b></span>
+      <span class="pill"><span class="dot"></span> $150,000 facility active</span>
+    </header>
+    <div class="content">
+
+      <!-- ===== SCREEN 2 : HOME ===== -->
+      <section class="screen" data-screen="2">
+        <h1 class="page" style="margin-bottom:24px">Good morning, Alex</h1>
+
+        <div class="grid g3" style="margin-bottom:18px">
+          <div class="card"><span class="label">Available to deploy</span><div class="stat">$26,000</div><span class="delta">Ready to spend now</span></div>
+          <div class="card"><span class="label">Deployed &amp; tracked</span><div class="stat">$124,000</div><span class="muted">across 4 destinations</span></div>
+          <div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)">
+            <span class="label" style="color:#9CA3AF">Return on deployed spend</span>
+            <div class="stat">$220,400</div><span class="delta" style="color:#fff">2.9× blended on ad spend ↑</span>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="row-between" style="margin-bottom:18px">
+              <h3 style="font-size:16px;font-weight:700">Where your advance has gone</h3>
+              <span class="tag neutral">Live</span>
+            </div>
+            <div class="barrow"><span class="bl">Supplier PO #1184</span><div class="bartrack"><div class="barfill" style="width:100%;background:var(--b1)">$48k</div></div><span class="barval">39%</span></div>
+            <div class="barrow"><span class="bl">Meta Ads</span><div class="bartrack"><div class="barfill" style="width:83%;background:var(--b2)">$40k</div></div><span class="barval">32%</span></div>
+            <div class="barrow"><span class="bl">Google Ads</span><div class="bartrack"><div class="barfill" style="width:46%;background:var(--b3)">$22k</div></div><span class="barval">18%</span></div>
+            <div class="barrow"><span class="bl">TikTok Ads</span><div class="bartrack"><div class="barfill" style="width:29%;background:var(--b4);color:var(--ink)">$14k</div></div><span class="barval">11%</span></div>
+            <p class="muted mt16">Every payment above was tagged at the moment it left your advance — no spreadsheets, no manual reconciliation.</p>
+          </div>
+
+          <div class="stack">
+            <div class="card" style="background:var(--tint)">
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:6px">Deploy your capital</h3>
+              <p class="muted" style="margin-bottom:16px">Pay a supplier or ad platform straight from your advance and tag it as it goes.</p>
+              <button class="btn btn-primary hotspot" style="width:100%" onclick="go(3)">Make a Direct Spend →</button>
+            </div>
+            <div class="card">
+              <div class="row-between" style="margin-bottom:14px">
+                <h3 style="font-size:15px;font-weight:700">Recent activity</h3>
+                <span class="muted" style="font-size:12px">Last 7 days</span>
+              </div>
+              <div class="act-row"><span class="act-ic" style="background:var(--z2)">M</span><div><div class="act-name">Meta Ads</div><div class="act-meta">Summer Launch · today</div></div><span class="act-amt">−$40,000</span></div>
+              <div class="act-row"><span class="act-ic" style="background:var(--z1)">S</span><div><div class="act-name">Supplier PO #1184</div><div class="act-meta">Hero Serum restock · 2 days ago</div></div><span class="act-amt">−$48,000</span></div>
+              <div class="act-row"><span class="act-ic" style="background:var(--z3)">G</span><div><div class="act-name">Google Ads</div><div class="act-meta">Brand + Shopping · 4 days ago</div></div><span class="act-amt">−$22,000</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCREEN 3 : DIRECT SPEND FORM ===== -->
+      <section class="screen" data-screen="3">
+        <h1 class="page" style="margin-bottom:24px">Direct Spend</h1>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="field">
+              <label>Pay to</label>
+              <div class="seg" id="paySeg">
+                <div class="opt sel"><span class="oic" style="background:var(--z2)">M</span><span><span class="ot">Meta Ads</span><span class="os">Ad platform</span></span></div>
+                <div class="opt"><span class="oic" style="background:var(--z3)">G</span><span><span class="ot">Google Ads</span><span class="os">Ad platform</span></span></div>
+                <div class="opt"><span class="oic" style="background:var(--z1)">S</span><span><span class="ot">Supplier</span><span class="os">PO payment</span></span></div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Amount <span class="hint">from your $26,000 available</span></label>
+              <input class="control" value="$40,000" />
+            </div>
+            <div class="highlight-field">
+              <div class="htitle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20.6 13.4L13.4 20.6a2 2 0 01-2.8 0l-6.2-6.2A2 2 0 013.8 13V5a2 2 0 012-2h8a2 2 0 011.4.6l7 7a2 2 0 010 2.8z" stroke="#0A0A0A" stroke-width="1.8"/><circle cx="8.5" cy="8.5" r="1.5" fill="#0A0A0A"/></svg>
+                Attribution tag <span class="tag" style="margin-left:auto">The Wayflyer difference</span>
+              </div>
+              <div class="hsub">Captured here, automatically, so you never reconcile spend to results by hand.</div>
+              <div class="field" style="margin-bottom:12px"><label style="font-size:12px">Campaign / purpose</label><input class="control" value="Summer Launch — Hero Serum" /></div>
+              <div class="field" style="margin-bottom:0"><label style="font-size:12px">Linked SKU</label><input class="control" value="LUM-SERUM-01 · Vitamin C Hero Serum" /></div>
+            </div>
+            <button class="btn btn-primary hotspot mt24" style="width:100%" onclick="go(4)">Review payment →</button>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <span class="label">You're about to pay</span>
+              <div class="stat sm mt8">$40,000 → Meta Ads</div>
+              <div class="receipt mt16">
+                <div class="rline"><span class="rk">From</span><span class="rv">Wayflyer advance</span></div>
+                <div class="rline"><span class="rk">Tagged to</span><span class="rv">Summer Launch — Hero Serum</span></div>
+                <div class="rline"><span class="rk">SKU</span><span class="rv">LUM-SERUM-01</span></div>
+                <div class="rline"><span class="rk">Settlement</span><span class="rv">Instant</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="label">Funding source</span>
+              <div class="row-between mt8" style="align-items:flex-end">
+                <div><div style="font-weight:700;font-size:15px">Wayflyer $150k facility</div><div class="muted">$26,000 available to deploy</div></div>
+              </div>
+              <div style="height:8px;background:var(--line-2);border-radius:999px;margin-top:14px;overflow:hidden"><div style="width:83%;height:100%;background:var(--black)"></div></div>
+              <p class="muted mt8" style="font-size:12px">83% deployed · $124,000 of $150,000</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCREEN 4 : CONFIRMATION ===== -->
+      <section class="screen" data-screen="4">
+        <div style="max-width:540px;margin:0 auto">
+          <div class="receipt card" style="padding:0">
+            <div class="rhead">
+              <div class="rok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="#0A0A0A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div><div style="font-weight:700;font-size:15px">$40,000 sent to Meta Ads</div><div style="font-size:12px;color:#9CA3AF">Today · funded from Wayflyer advance</div></div>
+            </div>
+            <div class="rline"><span class="rk">Attribution tag</span><span class="rv"><span class="tag">Summer Launch — Hero Serum</span></span></div>
+            <div class="rline"><span class="rk">Linked SKU</span><span class="rv">LUM-SERUM-01</span></div>
+            <div class="rline"><span class="rk">Source of funds</span><span class="rv">Wayflyer $150k facility</span></div>
+            <div class="rline"><span class="rk">Remaining to deploy</span><span class="rv">$26,000</span></div>
+            <div class="rline"><span class="rk">Reference</span><span class="rv">WF-SPND-40921</span></div>
+          </div>
+          <button class="btn btn-primary hotspot" style="width:100%;margin-top:18px" onclick="go(5)">See it in your attribution →</button>
+        </div>
+      </section>
+
+      <!-- ===== SCREEN 5 : ATTRIBUTION DASHBOARD ===== -->
+      <section class="screen" data-screen="5">
+        <div class="row-between" style="align-items:center;margin-bottom:4px">
+          <h1 class="page" style="margin-bottom:0">Attribution</h1>
+          <span class="tag neutral">Last 60 days</span>
+        </div>
+
+        <div class="grid g3" style="margin:18px 0">
+          <div class="card"><span class="label">Capital deployed</span><div class="stat sm">$124,000</div></div>
+          <div class="card"><span class="label">Revenue attributed</span><div class="stat sm">$220,400</div></div>
+          <div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink)"><span class="label" style="color:#9CA3AF">Blended ROAS (ad spend)</span><div class="stat sm">2.9×</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:18px">Return by destination</h3>
+            <table class="attr">
+              <thead><tr><th>Source &amp; tag</th><th class="num">Spend</th><th class="num">Revenue</th><th class="num">ROAS</th></tr></thead>
+              <tbody>
+                <tr class="clickable row-hot" onclick="go(6)">
+                  <td><div class="src"><span class="si" style="background:var(--z2)">M</span><div><div class="sname">Meta Ads</div><div class="scampaign">Summer Launch — Hero Serum</div></div></div></td>
+                  <td class="num">$40,000</td><td class="num">$128,000</td><td class="num"><span class="roas">3.2×</span></td>
+                </tr>
+                <tr>
+                  <td><div class="src"><span class="si" style="background:var(--z3)">G</span><div><div class="sname">Google Ads</div><div class="scampaign">Brand + Shopping</div></div></div></td>
+                  <td class="num">$22,000</td><td class="num">$61,600</td><td class="num"><span class="roas">2.8×</span></td>
+                </tr>
+                <tr>
+                  <td><div class="src"><span class="si" style="background:var(--z4)">T</span><div><div class="sname">TikTok Ads</div><div class="scampaign">Creator Seeding</div></div></div></td>
+                  <td class="num">$14,000</td><td class="num">$30,800</td><td class="num"><span class="roas">2.2×</span></td>
+                </tr>
+                <tr>
+                  <td><div class="src"><span class="si" style="background:var(--z1)">S</span><div><div class="sname">Supplier PO #1184</div><div class="scampaign">Hero Serum restock · 71% sold through</div></div></div></td>
+                  <td class="num">$48,000</td><td class="num">—</td><td class="num"><span class="tag neutral">Inventory</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="muted mt16">→ Click the Meta row to trace a single tagged dollar end-to-end.</p>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:18px">ROAS by ad platform</h3>
+              <svg viewBox="0 0 320 180" width="100%" style="display:block">
+                <line x1="38" y1="150" x2="310" y2="150" stroke="#E5E7EB"/>
+                <line x1="38" y1="95" x2="310" y2="95" stroke="#EFF0F3"/>
+                <line x1="38" y1="40" x2="310" y2="40" stroke="#EFF0F3"/>
+                <text x="30" y="153" font-size="9" fill="#9CA3AF" text-anchor="end">0×</text>
+                <text x="30" y="98" font-size="9" fill="#9CA3AF" text-anchor="end">2×</text>
+                <text x="30" y="43" font-size="9" fill="#9CA3AF" text-anchor="end">4×</text>
+                <rect x="70" y="62" width="48" height="88" rx="5" fill="#001EFF"/>
+                <rect x="148" y="73" width="48" height="77" rx="5" fill="#4A5BFF"/>
+                <rect x="226" y="89" width="48" height="61" rx="5" fill="#8E98FF"/>
+                <text x="94" y="55" font-size="11" font-weight="700" fill="#0A0A0A" text-anchor="middle">3.2×</text>
+                <text x="172" y="66" font-size="11" font-weight="700" fill="#0A0A0A" text-anchor="middle">2.8×</text>
+                <text x="250" y="82" font-size="11" font-weight="700" fill="#0A0A0A" text-anchor="middle">2.2×</text>
+                <text x="94" y="165" font-size="10" fill="#6B7280" text-anchor="middle">Meta</text>
+                <text x="172" y="165" font-size="10" fill="#6B7280" text-anchor="middle">Google</text>
+                <text x="250" y="165" font-size="10" fill="#6B7280" text-anchor="middle">TikTok</text>
+              </svg>
+            </div>
+            <div class="card">
+              <span class="label">Top performer</span>
+              <div class="row-between mt8" style="align-items:flex-end">
+                <div><div style="font-weight:700;font-size:15px">Meta · Summer Launch</div><div class="muted">Hero Serum · $40,000 deployed</div></div>
+                <div class="stat sm">3.2×</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCREEN 6 : DRILL-DOWN ===== -->
+      <section class="screen" data-screen="6">
+        <h1 class="page" style="margin-bottom:24px">Meta · Summer Launch — Hero Serum</h1>
+
+        <div class="card" style="margin-bottom:18px">
+          <div class="flow">
+            <div class="node"><div class="nl">From advance</div><div class="nv">$40,000</div><div class="muted" style="font-size:12px;margin-top:4px">Wayflyer facility</div></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="nl">Deployed to</div><div class="nv" style="font-size:18px;padding-top:3px">Meta Ads</div><div class="muted" style="font-size:12px;margin-top:8px">Hero Serum, SKU LUM-SERUM-01</div></div>
+            <div class="arrow">→</div>
+            <div class="node"><div class="nl">Revenue driven</div><div class="nv">$128,000</div><div class="muted" style="font-size:12px;margin-top:4px">3,140 orders</div></div>
+            <div class="arrow">→</div>
+            <div class="node dark"><div class="nl">Return</div><div class="nv">3.2×</div><div style="font-size:12px;margin-top:4px;color:#9CA3AF">ROAS</div></div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:18px">Revenue, week by week</h3>
+            <svg viewBox="0 0 340 170" width="100%" style="display:block">
+              <polyline points="20,140 73,120 126,96 179,70 232,52 285,30 320,22" fill="none" stroke="#001EFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="20,140 73,120 126,96 179,70 232,52 285,30 320,22 320,150 20,150" fill="#001EFF" opacity="0.1"/>
+              <circle cx="232" cy="52" r="4" fill="#001EFF"/>
+              <text x="232" y="44" font-size="9" fill="#001EFF" text-anchor="middle" font-weight="700">scaled spend</text>
+              <line x1="20" y1="150" x2="320" y2="150" stroke="#E5E7EB"/>
+              <text x="20" y="164" font-size="9" fill="#9CA3AF">W1</text>
+              <text x="178" y="164" font-size="9" fill="#9CA3AF" text-anchor="middle">W4</text>
+              <text x="318" y="164" font-size="9" fill="#9CA3AF" text-anchor="end">W7</text>
+            </svg>
+            <p class="muted mt16">Because the spend was tagged at source, this curve is tied to the exact $40,000 — not estimated after the fact.</p>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">The numbers</h3>
+              <div class="receipt">
+                <div class="rline"><span class="rk">Capital deployed</span><span class="rv">$40,000</span></div>
+                <div class="rline"><span class="rk">Revenue attributed</span><span class="rv">$128,000</span></div>
+                <div class="rline"><span class="rk">Orders</span><span class="rv">3,140</span></div>
+                <div class="rline"><span class="rk">Avg. order value</span><span class="rv">$40.76</span></div>
+                <div class="rline"><span class="rk">ROAS</span><span class="rv">3.2×</span></div>
+              </div>
+            </div>
+            <button class="btn btn-primary hotspot" style="width:100%" onclick="go(7)">Extend the winner →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SCREEN 7 : RETENTION PAYOFF ===== -->
+      <section class="screen" data-screen="7">
+        <h1 class="page" style="margin-bottom:24px">Facility</h1>
+
+        <div class="offer">
+          <div>
+            <span class="tag">Pre-qualified · based on your live performance</span>
+            <h2 class="mt16">Extend with <span class="amt">$75,000</span> more fuel</h2>
+            <p>Your Summer Launch is returning 3.2× and inventory is 71% sold through. We can see the winner — so there's no reapplying and no waiting. Top up and keep scaling while ROAS holds.</p>
+            <div class="terms">
+              <div class="t"><div class="tl">Pre-approved</div><div class="tv">$75,000</div></div>
+              <div class="t"><div class="tl">Decision</div><div class="tv">Instant</div></div>
+              <div class="t"><div class="tl">Available</div><div class="tv">Today</div></div>
+            </div>
+            <button class="btn btn-primary hotspot" onclick="go(2)">Accept &amp; deploy →</button>
+          </div>
+          <div class="proof">
+            <div class="pt">Why this offer exists</div>
+            <div class="pr"><span>Capital deployed &amp; tracked</span><b>$124k</b></div>
+            <div class="pr"><span>Revenue attributed</span><b>$220k</b></div>
+            <div class="pr"><span>Best campaign ROAS</span><b>3.2×</b></div>
+            <div class="pr"><span>Inventory sold through</span><b>71%</b></div>
+            <div class="pr"><span>Repeat facility</span><b>→ taken</b></div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<button class="restart" onclick="go(1)">↻ Restart demo</button>
+
+<script>
+  // Official Wayflyer wordmark (sourced from wayflyer.com/assets-next/wayflyer-logo-v2.svg)
+  var WF_LOGO = '<svg class="wf-logo" viewBox="0 0 147 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M145.492 6.91591C144.205 6.91591 143.052 7.22723 142.032 7.82765C141.012 8.45031 140.258 9.36205 139.792 10.6074H138.55V7.11605H133.582V11.9861H135.999V24.9062H140.812V15.9222C140.812 14.5879 141.167 13.5872 141.877 12.9646C142.586 12.3197 143.584 11.9861 144.871 11.9861H147V6.91591H145.492Z"/><path d="M127.927 7.82766C126.596 7.11606 125.021 6.76025 123.158 6.76025C121.295 6.76025 119.61 7.13829 118.212 7.89437C116.837 8.62822 115.773 9.67339 115.019 11.0744C114.265 12.4309 113.887 14.0764 113.887 15.9666C113.887 17.8568 114.265 19.5247 115.041 20.9256C115.817 22.3044 116.904 23.394 118.323 24.1501C119.743 24.9062 121.406 25.2842 123.313 25.2842C125.221 25.2842 127.594 24.7505 129.102 23.6831C130.61 22.5935 131.586 21.1035 131.963 19.2133H127.062C126.795 19.9472 126.374 20.4809 125.753 20.8367C125.132 21.1925 124.311 21.3704 123.269 21.3704C122.227 21.3704 120.874 21.0146 120.075 20.3252C119.277 19.6359 118.767 18.6352 118.567 17.3009H132.03V15.6331C132.03 13.7874 131.675 12.2085 130.965 10.8965C130.255 9.5622 129.235 8.56151 127.882 7.8499L127.927 7.82766ZM118.745 14.032C119.011 12.9201 119.499 12.0751 120.253 11.5191C121.029 10.9409 122.005 10.6518 123.203 10.6518C124.4 10.6518 125.354 10.9409 126.064 11.5191C126.773 12.0751 127.217 12.9201 127.372 14.032H118.745Z"/><path d="M76.8268 0.978457C76.1171 1.60111 75.7623 2.60181 75.7623 3.93607V7.11605H72.5464V10.9632H75.7179V24.9062H80.6194V10.9632H84.545V7.11605H80.5529V3.84712H84.8999V0H79.821C78.5346 0 77.5366 0.333565 76.8268 0.978457Z"/><path d="M87.1176 0V20.9701C87.1176 22.3044 87.4724 23.3051 88.1822 23.9277C88.8919 24.5726 89.8899 24.9062 91.1763 24.9062H94.1926V21.0591H92.0412V0H87.1176Z"/><path d="M61.4128 19.1022H61.3019L56.3338 7.11606H51.1218L58.7735 24.7505L57.3762 28.0639H53.4728V32H57.5315C58.8622 32 59.8602 31.6664 60.5256 31.0215C61.1688 30.3989 61.7454 29.4871 62.2334 28.3308L63.675 24.8839L71.2823 7.09382H66.2477L61.3906 19.0799L61.4128 19.1022Z"/><path d="M49.2588 13.7206C49.2588 11.4524 48.5491 9.71786 47.1519 8.53927C45.7768 7.36067 43.7585 6.76025 41.1193 6.76025C38.48 6.76025 36.8166 7.27172 35.375 8.27241C33.9334 9.27311 33.024 10.763 32.6248 12.7199H37.5041C37.9255 11.3412 39.1232 10.6518 41.1193 10.6518C43.1153 10.6518 44.557 11.6081 44.557 13.5205V14.2099H39.478C37.1936 14.2099 35.4415 14.6769 34.2217 15.6331C33.0019 16.5893 32.3809 17.9458 32.3809 19.7026C32.3809 21.4594 32.9797 22.7047 34.1552 23.7276C35.3306 24.7283 36.9719 25.2398 39.0566 25.2398C41.1414 25.2398 41.8733 24.9729 42.8936 24.417C43.9138 23.8388 44.7344 23.0382 45.3554 22.0153H46.5974V24.9284H51.5654V20.0584H49.2588V13.7206ZM44.5791 17.7234C44.5791 18.435 44.3795 19.0799 43.9581 19.6581C43.5367 20.214 42.9823 20.6588 42.2726 20.9924C41.5628 21.3259 40.7422 21.5038 39.8107 21.5038C38.8792 21.5038 38.3026 21.3259 37.7925 20.9701C37.3045 20.6143 37.0606 20.1029 37.0606 19.458C37.0606 18.1237 37.9477 17.4788 39.722 17.4788H44.5791V17.7457V17.7234Z"/><path d="M22.6666 0V4.84781H27.0802V4.98124L23.8864 17.0785H23.7755L19.5172 3.84712H10.4905V8.71716H11.7325V8.87283L9.22633 17.0785H9.07108L6.43182 7.11605H0V11.9861H2.7058V12.1195L6.32092 24.9062H11.3333L16.3013 11.1188H16.4122L21.6242 24.9062H26.6144L33.7116 0H22.6666Z"/><path d="M105.593 11.9861H106.835V12.1418L104.018 19.1022H103.907L98.939 7.11606H93.727L101.379 24.7505L99.9814 28.0639H96.0779V32H100.137C101.467 32 102.465 31.6664 103.131 31.0215C103.774 30.3989 104.351 29.4871 104.839 28.3308L106.28 24.8839L113.887 7.09382H105.593V11.9861Z"/></svg>';
+
+  // inject logo into slots (light variant on dark surfaces)
+  document.querySelectorAll('[data-logo]').forEach(function(el){
+    el.innerHTML = WF_LOGO;
+    if(el.getAttribute('data-logo') === 'light'){ el.querySelector('.wf-logo').classList.add('wf-logo--light'); }
+  });
+
+  var crumbs = {2:'Home',3:'Direct Spend',4:'Direct Spend',5:'Attribution',6:'Attribution',7:'Facility'};
+  var navMap = {2:'2',3:'3',4:'3',5:'5',6:'5',7:'7'};
+
+  function go(n){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', +s.dataset.screen === n); });
+    document.getElementById('appShell').style.display = (n === 1) ? 'none' : 'flex';
+    if(n > 1){ document.getElementById('crumb').innerHTML = '<b>' + crumbs[n] + '</b>'; }
+    document.querySelectorAll('#sideNav a').forEach(function(a){ a.classList.toggle('active', a.dataset.target === navMap[n]); });
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // sidebar = real clickable nav
+  document.querySelectorAll('#sideNav a').forEach(function(a){ a.addEventListener('click', function(){ go(+a.dataset.target); }); });
+
+  // "Pay to" segmented control behaves like a real control
+  document.querySelectorAll('#paySeg .opt').forEach(function(opt){
+    opt.addEventListener('click', function(){
+      document.querySelectorAll('#paySeg .opt').forEach(function(o){ o.classList.remove('sel'); });
+      opt.classList.add('sel');
+    });
+  });
+
+  go(1);
+</script>
+</body>
+</html>
